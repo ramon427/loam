@@ -15,6 +15,7 @@ import { useReleaseSelectedImage } from "./useReleaseSelectedImage";
 import { useMarginSelection } from "./useMarginSelection";
 import { selectBlockText, selectLastWordAtLineEnd } from "./editorClickRules";
 import { handleNoteEditorKeyDown, handleNoteEditorTextInput } from "./editorKeyRules";
+import { editorIslandDomEvents } from "./editorIslands";
 import { handleEditorLinkClick } from "./editorLinks";
 import { handleEditorPaste } from "./editorPaste";
 import {
@@ -94,6 +95,7 @@ export function useNoteEditor({
         handleKeyDown: (view, event) => handleNoteEditorKeyDown(editor, view, event),
         handleDoubleClick: (view, pos) => selectLastWordAtLineEnd(view, pos),
         handleTripleClick: (view, pos) => selectBlockText(view, pos),
+        handleDOMEvents: editorIslandDomEvents,
       },
     },
   });

@@ -43,7 +43,7 @@ export function useNoteGraphNodeActions({
   seekVideoTimestamp?: (seconds: number) => void;
   focusPane: () => void;
   openDetails: (nodeId?: string) => void;
-}): NoteGraphNodeActions {
+}): NoteGraphNodeActions & Required<Pick<NoteGraphNodeActions, "openHeadingConnections">> {
   const frameMemberCount = useCallback(
     (frameId: string) => {
       const frame = graph.nodes.find((node) => node.id === frameId);
@@ -58,7 +58,9 @@ export function useNoteGraphNodeActions({
     },
     [openHeadingManager, selectNode],
   );
-  return useMemo<NoteGraphNodeActions>(
+  return useMemo<
+    NoteGraphNodeActions & Required<Pick<NoteGraphNodeActions, "openHeadingConnections">>
+  >(
     () => ({
       readOnly,
       detailsVisible,

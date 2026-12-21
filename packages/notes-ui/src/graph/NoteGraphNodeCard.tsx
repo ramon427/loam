@@ -386,6 +386,45 @@ function NoteGraphNodeResizeHandles({
   );
 }
 
+/** How many headings a node connects to: a button that manages them, or a badge where it can't. */
+function HeadingConnectionCount({ node, onOpen }: { node: NoteGraphNode; onOpen?: () => void }) {
+  const count = node.headingBlockIds?.length ?? 0;
+  if (count === 0) return null;
+  const connections = `${count} heading ${count === 1 ? "connection" : "connections"}`;
+  const content = (
+    <>
+      <LinkIcon aria-hidden="true" className="size-3" />
+      {count}
+    </>
+  );
+
+  if (!onOpen) {
+    return (
+      <span
+        aria-label={connections}
+        className="absolute right-1 top-1 z-10 inline-flex min-h-6 min-w-6 items-center justify-center gap-0.5 rounded border border-current/20 bg-white/80 px-1 text-[9px] font-semibold dark:bg-slate-950/80"
+        role="img"
+      >
+        {content}
+      </span>
+    );
+  }
+  return (
+    <button
+      aria-label={`Manage ${connections} for ${node.title || "Untitled node"}`}
+      className="nodrag nowheel absolute right-1 top-1 z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded border border-current/20 bg-white/80 px-1 text-[9px] font-semibold shadow-sm hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30 dark:bg-slate-950/80 dark:hover:bg-slate-950 md:min-h-6 md:min-w-6"
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen();
+      }}
+      onPointerDown={(event) => event.stopPropagation()}
+      type="button"
+    >
+      {content}
+    </button>
+  );
+}
+
 function NoteGraphNodeChrome({
   node,
   readOnly,
@@ -393,9 +432,8 @@ function NoteGraphNodeChrome({
 }: {
   node: NoteGraphNode;
   readOnly: boolean;
-  onOpenHeadingConnections: () => void;
+  onOpenHeadingConnections?: () => void;
 }) {
-  const headingConnectionCount = node.headingBlockIds?.length ?? 0;
   return (
     <>
       {node.locked ? (
@@ -407,23 +445,7 @@ function NoteGraphNodeChrome({
           <LockIcon className="size-3" />
         </span>
       ) : null}
-      {headingConnectionCount > 0 ? (
-        <button
-          aria-label={`Manage ${headingConnectionCount} heading ${
-            headingConnectionCount === 1 ? "connection" : "connections"
-          } for ${node.title || "Untitled node"}`}
-          className="nodrag nowheel absolute right-1 top-1 z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded border border-current/20 bg-white/80 px-1 text-[9px] font-semibold shadow-sm hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30 dark:bg-slate-950/80 dark:hover:bg-slate-950 md:min-h-6 md:min-w-6"
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpenHeadingConnections();
-          }}
-          onPointerDown={(event) => event.stopPropagation()}
-          type="button"
-        >
-          <LinkIcon aria-hidden="true" className="size-3" />
-          {headingConnectionCount}
-        </button>
-      ) : null}
+      <HeadingConnectionCount node={node} onOpen={onOpenHeadingConnections} />
       {(["target", "source"] as const).flatMap((type) =>
         noteGraphHandlePositions.map((position) => (
           <Handle
@@ -563,7 +585,11 @@ function NoteGraphNodeCard({ data: { node }, selected }: NodeProps<GraphFlowNode
         <NoteGraphNodeChrome
           node={node}
           readOnly={readOnly}
-          onOpenHeadingConnections={() => actions?.openHeadingConnections(node.id)}
+          onOpenHeadingConnections={
+            actions?.openHeadingConnections
+              ? () => actions.openHeadingConnections?.(node.id)
+              : undefined
+          }
         />
       ) : null}
       {body}

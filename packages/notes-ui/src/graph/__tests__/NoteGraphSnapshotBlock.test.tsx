@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BlockNoteEditor, BlockNoteSchema, defaultBlockSpecs } from "@blocknote/core";
 import { describe, expect, it, vi } from "vitest";
@@ -10,6 +10,7 @@ import {
   graphSnapshotBlockSpec,
 } from "../NoteGraphSnapshotBlock";
 import { installFakeBridge } from "../../testing/fakeBridge";
+import { installReactFlowLayoutShims } from "./renderNoteGraph";
 import type { NoteDocument } from "../../workspace/types";
 
 vi.mock("../../media/useImageUrl", () => ({
@@ -118,6 +119,53 @@ describe("live read-only snapshot blocks", () => {
     );
     act(() => client.setQueryData(["note", "source"], source));
     await waitFor(() => expect(screen.getAllByText("Original idea")).toHaveLength(2));
+  });
+
+  it("explores one snapshot at a time in place and returns it to its picture", () => {
+    installReactFlowLayoutShims();
+    // jsdom has no layout; the explorer measures its pane before React Flow starts.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 800, 400),
+    );
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <NoteGraphSnapshotContext value={{ note: source }}>
+          <NoteGraphSnapshotContent props={snapshot} blockId="first" />
+          <NoteGraphSnapshotContent props={snapshot} blockId="second" />
+        </NoteGraphSnapshotContext>
+        <button type="button">Elsewhere</button>
+      </QueryClientProvider>,
+    );
+    const [first, second] = screen.getAllByRole("button", { name: "Explore Ideas" });
+
+    fireEvent.click(first!);
+    const explorer = screen.getByRole("region", { name: "Explore Ideas" });
+    expect(document.activeElement).toBe(explorer);
+    expect(explorer.querySelector(".react-flow")).not.toBeNull();
+    expect(within(explorer).getByText("Original idea")).toBeTruthy();
+    // Nothing in the explored graph can be moved or edited.
+    expect(explorer.querySelector(".react-flow__node.draggable")).toBeNull();
+    expect(screen.getAllByRole("img", { name: "Live snapshot of Ideas" })).toHaveLength(1);
+
+    // Exploring another snapshot returns the first to its picture.
+    fireEvent.click(second!);
+    expect(screen.getAllByRole("region", { name: "Explore Ideas" })).toHaveLength(1);
+    expect(screen.getAllByRole("img", { name: "Live snapshot of Ideas" })).toHaveLength(1);
+
+    fireEvent.keyDown(screen.getByRole("region", { name: "Explore Ideas" }), { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Explore Ideas" })).toBeNull();
+    expect(screen.getAllByRole("img", { name: "Live snapshot of Ideas" })).toHaveLength(2);
+    expect(document.activeElement).toBe(
+      screen.getAllByRole("button", { name: "Explore Ideas" })[1],
+    );
+
+    // A click on the picture explores, and a click anywhere else ends it.
+    fireEvent.click(screen.getAllByRole("img", { name: "Live snapshot of Ideas" })[0]!);
+    expect(screen.getByRole("region", { name: "Explore Ideas" })).toBeTruthy();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Elsewhere" }));
+    expect(screen.queryByRole("region", { name: "Explore Ideas" })).toBeNull();
+    vi.restoreAllMocks();
   });
 
   it("round-trips the custom block through BlockNote JSON and clipboard HTML", () => {

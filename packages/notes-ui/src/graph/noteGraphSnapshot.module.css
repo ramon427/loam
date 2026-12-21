@@ -63,7 +63,12 @@
   outline-offset: 3px;
   border-radius: 2px;
 }
-.preview {
+/*
+ * The picture shows the whole snapshot area at the column's width. The editor's stylesheet
+ * resets every svg's size and pointer events (`.bn-shadcn svg`), which cropped the picture at
+ * its natural size in a narrower column, so these rules are specific enough to win.
+ */
+.snapshot .previewButton > svg.preview {
   display: block;
   width: 100%;
   height: auto;
@@ -125,7 +130,50 @@
 }
 
 @media print {
-  .header button {
+  .header button,
+  .hint {
     display: none;
   }
+}
+
+.controls {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+.controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The picture explores on click; it never takes the wheel, so the page scrolls over it. */
+.previewButton {
+  position: relative;
+  cursor: pointer;
+}
+.hint {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 3px 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-page);
+  font:
+    11px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  color: var(--app-muted);
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+.previewButton:hover .hint {
+  opacity: 1;
+}
+.snapshot[data-exploring] {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 1px var(--app-accent);
 }
