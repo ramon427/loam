@@ -36,31 +36,40 @@ const matchScore = (values: Array<string | undefined>, query: string) => {
   return null;
 };
 
+/**
+ * The notes that match `query`, best first, as the `@` menu and a graph node's note picker
+ * rank them. `excludeId` is the note being edited, which linking to itself wouldn't help.
+ */
+export const rankNoteLinkCandidates = (
+  candidates: readonly NoteLinkCandidate[],
+  query: string,
+  { excludeId, limit = MAX_NOTE_LINK_MENU_ITEMS }: { excludeId?: string; limit?: number } = {},
+) =>
+  candidates
+    .flatMap((candidate) => {
+      if (candidate.id === excludeId) return [];
+      const title = getNoteLinkTitle(candidate.title);
+      const score = matchScore([title], query);
+      return score === null ? [] : [{ candidate, title, score }];
+    })
+    .sort((left, right) => right.score - left.score || left.title.localeCompare(right.title))
+    .slice(0, limit);
+
 export const buildNoteMentionMenuItems = (
   note: NoteDocument,
   query: string,
   linkCandidates: readonly NoteLinkCandidate[] = [],
 ): NoteMentionMenuItem[] => {
-  const items: NoteMentionMenuItem[] = linkCandidates
-    .flatMap((candidate): NoteMentionMenuItem[] => {
-      if (candidate.id === note.id) return [];
-      const title = getNoteLinkTitle(candidate.title);
-      const score = matchScore([title], query);
-      if (score === null) return [];
-      const detail = candidate.folderName?.trim() || "Note";
-      return [
-        {
-          id: `note:${candidate.id}`,
-          title,
-          section: "Notes",
-          noteId: candidate.id,
-          detail,
-          score,
-        },
-      ];
-    })
-    .sort((left, right) => right.score - left.score || left.title.localeCompare(right.title))
-    .slice(0, MAX_NOTE_LINK_MENU_ITEMS);
+  const items: NoteMentionMenuItem[] = rankNoteLinkCandidates(linkCandidates, query, {
+    excludeId: note.id,
+  }).map(({ candidate, title, score }) => ({
+    id: `note:${candidate.id}`,
+    title,
+    section: "Notes",
+    noteId: candidate.id,
+    detail: candidate.folderName?.trim() || "Note",
+    score,
+  }));
 
   const videoScore = note.video ? matchScore([note.video.title, "video timestamp"], query) : null;
   if (note.video && videoScore !== null) {

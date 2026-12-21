@@ -130,9 +130,13 @@ test("an empty-area snapshot shows ideas added later", async ({ loam }) => {
   await expect(snapshot).toContainText("New idea in the empty area");
 });
 
-/** A note whose page holds a snapshot of its graph tab between enough text to scroll. */
+/**
+ * A note whose page holds a snapshot of its graph tab between enough text to scroll. One node
+ * links a web page and the other the "Sync design" note.
+ */
 async function createNoteWithSnapshot(loam: LoamApp) {
   const noteId = "5d9c2b84-4f27-4c1f-9f55-2b2f1f0e6a11";
+  const linkedNoteId = "5d9c2b84-4f27-4c1f-9f55-2b2f1f0e6a12";
   const paragraph = (id: string, text: string) => ({
     id,
     type: "paragraph",
@@ -140,11 +144,21 @@ async function createNoteWithSnapshot(loam: LoamApp) {
     content: [{ type: "text", text, styles: {} }],
     children: [],
   });
-  const node = (id: string, title: string, x: number, y: number) => ({
+  const node = (id: string, title: string, x: number, y: number, extra: object) => ({
     id,
     title,
     position: { x, y },
     size: { width: 200, height: 96 },
+    ...extra,
+  });
+  await callStore(loam.window, "notes.create", {
+    note: {
+      id: linkedNoteId,
+      title: "Sync design",
+      activeTabId: "page",
+      tabs: [{ id: "page", title: "Page", kind: "page" }],
+      blocksByTab: { page: [paragraph("design", "How sync works.")] },
+    },
   });
   await callStore(loam.window, "notes.create", {
     note: {
@@ -173,7 +187,13 @@ async function createNoteWithSnapshot(loam: LoamApp) {
       graphsByTab: {
         diagram: {
           enabled: true,
-          nodes: [node("app", "Desktop app", 0, 120), node("sync", "Sync", 300, 0)],
+          nodes: [
+            node("app", "Desktop app", 0, 120, {
+              notes: "Electron shell",
+              link: { kind: "web", url: "https://example.com/desktop" },
+            }),
+            node("sync", "Sync", 300, 0, { link: { kind: "note", noteId: linkedNoteId } }),
+          ],
           edges: [{ id: "e1", source: "app", target: "sync" }],
         },
       },
@@ -282,4 +302,38 @@ test("explore a snapshot in place without trapping the page's scroll", async ({ 
   await expect(picture).toBeVisible();
   const afterKeys = await storedNote(window, "Explored map");
   expect(afterKeys!.blocksByTab.page!.length).toBe(32);
+});
+
+test("an explored snapshot's node shows its details and follows its link", async ({ loam }) => {
+  await createNoteWithSnapshot(loam);
+  await loam.recordBrowserLinks();
+  const { window } = loam;
+  const snapshot = window.getByRole("main").locator("[data-graph-snapshot]");
+  await snapshot.getByRole("button", { name: "Explore Architecture" }).click();
+  const explorer = snapshot.getByRole("region", { name: "Explore Architecture" });
+  const nodeCard = (id: string) => explorer.locator(`.react-flow__node[data-id="${id}"]`);
+  await expect(nodeCard("app").getByRole("img", { name: "Links to a web page" })).toBeVisible();
+
+  // A web page opens in the browser, through the main process.
+  await nodeCard("app").click();
+  const appDetails = explorer.getByRole("region", { name: "Details of Desktop app" });
+  await expect(appDetails).toContainText("Electron shell");
+  await appDetails.getByRole("button", { name: "Open page example.com/desktop" }).click();
+  await expect.poll(() => loam.browserLinks()).toEqual(["https://example.com/desktop"]);
+
+  // Escape closes the details first; the snapshot stays explored.
+  await window.keyboard.press("Escape");
+  await expect(appDetails).toHaveCount(0);
+  await expect(explorer).toBeVisible();
+
+  // A linked note opens in the app, from the keyboard too.
+  await nodeCard("sync").focus();
+  await window.keyboard.press("Enter");
+  const syncDetails = explorer.getByRole("region", { name: "Details of Sync" });
+  const openNote = syncDetails.getByRole("button", { name: "Open note Sync design" });
+  await expect(openNote).toBeFocused();
+  await window.keyboard.press("Enter");
+  await expect(
+    window.getByRole("main").getByRole("heading", { name: "Sync design" }),
+  ).toBeVisible();
 });

@@ -1,9 +1,4 @@
-import {
-  getViewportForBounds,
-  useReactFlow,
-  type ReactFlowInstance,
-  type ReactFlowProps,
-} from "@xyflow/react";
+import { getViewportForBounds, useReactFlow, type ReactFlowInstance } from "@xyflow/react";
 import {
   useCallback,
   useEffect,
@@ -40,7 +35,13 @@ const KEYBOARD_PAN_STEP = 60;
 const KEYBOARD_ZOOM_STEP = 1.2;
 
 const keyboardHints =
-  "Drag or use the arrow keys to pan. Scroll, pinch, or press plus or minus to zoom. Tab moves through the nodes. Escape returns to the page.";
+  "Drag or use the arrow keys to pan. Scroll, pinch, or press plus or minus to zoom. Tab moves through the nodes, and Enter shows a node's details. Escape returns to the page.";
+
+/** The node a key was pressed on, when it was pressed on one rather than the pane. */
+const nodeIdOf = (target: EventTarget) =>
+  target instanceof Element
+    ? (target.closest(".react-flow__node")?.getAttribute("data-id") ?? null)
+    : null;
 
 const ignore = () => undefined;
 
@@ -142,7 +143,7 @@ export function NoteGraphSnapshotExplorer({
   fill = false,
   autoFocus = false,
   onEscape,
-  flowProps,
+  onOpenNode,
   children,
 }: {
   graph: NoteGraph;
@@ -153,8 +154,8 @@ export function NoteGraphSnapshotExplorer({
   autoFocus?: boolean;
   /** Escape on the explorer; left to the caller's dialog when absent. */
   onEscape?: () => void;
-  /** Extra React Flow handlers, such as what a node click opens. */
-  flowProps?: Partial<ReactFlowProps<GraphFlowNode, GraphFlowEdge>>;
+  /** A node was clicked, or Enter pressed on it: show its details. */
+  onOpenNode?: (nodeId: string, by: "pointer" | "keyboard") => void;
   /** Shown over the canvas, such as a node's details. */
   children?: React.ReactNode;
 }) {
@@ -205,9 +206,15 @@ export function NoteGraphSnapshotExplorer({
       onEscape();
       return;
     }
-    // Arrow keys on a focused node are React Flow's; on the pane they pan.
-    if (event.target !== paneRef.current) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const nodeId = nodeIdOf(event.target);
+    if (nodeId && onOpenNode && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      onOpenNode(nodeId, "keyboard");
+      return;
+    }
+    // Keys in what is shown over the canvas, such as a node's details, are its own.
+    if (!nodeId && event.target !== paneRef.current) return;
     if (moveViewportForKey(flow, event.key)) event.preventDefault();
   };
 
@@ -254,7 +261,8 @@ export function NoteGraphSnapshotExplorer({
               disableKeyboardA11y: true,
               maxZoom: MAX_ZOOM,
               minZoom: MIN_ZOOM,
-              ...flowProps,
+              // Without a click handler React Flow leaves read-only nodes to the pane.
+              ...(onOpenNode && { onNodeClick: (_event, node) => onOpenNode(node.id, "pointer") }),
             }}
             onInit={ignore}
             onMinimapClick={ignore}

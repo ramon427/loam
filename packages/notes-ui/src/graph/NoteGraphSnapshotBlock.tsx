@@ -29,6 +29,7 @@ import { BridgeError } from "../host/notesHost";
 import { Dialog, DialogContent, DialogTitle } from "../ui/Dialog";
 import { EDITOR_ISLAND_ATTRIBUTE } from "../editor/editorIslands";
 import { useGraphSnapshotExploring } from "./graphSnapshotExploring";
+import { NoteGraphNodeDetails } from "./NoteGraphNodeDetails";
 import { NoteGraphSnapshotExplorer, useFitNoteGraphSnapshot } from "./NoteGraphSnapshotExplorer";
 import { NoteGraphSnapshotPreview } from "./NoteGraphSnapshotPreview";
 import styles from "./noteGraphSnapshot.module.css";
@@ -89,12 +90,50 @@ function ExploringControls({
   );
 }
 
+/** The node whose details are open in an explored snapshot, and what opened them. */
+type OpenNodeDetails = { nodeId: string; by: "pointer" | "keyboard" };
+
+/** Puts focus back on the node whose details closed, so the keyboard carries on from it. */
+const focusExploredNode = (container: HTMLElement | null, nodeId: string) => {
+  const explorer = container?.querySelector<HTMLElement>("[data-graph-snapshot-explorer]");
+  const nodes = explorer?.querySelectorAll<HTMLElement>(".react-flow__node") ?? [];
+  const node = Array.from(nodes).find((element) => element.dataset.id === nodeId);
+  (node ?? explorer)?.focus({ preventScroll: true });
+};
+
+/** A node's details over the explored canvas, at its right edge. */
+function ExploredNodeDetails({
+  graph,
+  details,
+  onClose,
+}: {
+  graph: NoteGraph;
+  details: OpenNodeDetails | null;
+  onClose: () => void;
+}) {
+  const node = details ? graph.nodes.find((candidate) => candidate.id === details.nodeId) : null;
+  if (!details || !node) return null;
+  return (
+    <div className={styles.details}>
+      <NoteGraphNodeDetails
+        key={node.id}
+        node={node}
+        onClose={onClose}
+        autoFocus={details.by === "keyboard"}
+      />
+    </div>
+  );
+}
+
 /** The snapshot's area, full window, for a closer look than the page's column allows. */
 function FullScreenSnapshot({
   open,
   graph,
   snapshot,
   title,
+  details,
+  onOpenNode,
+  onCloseDetails,
   onClose,
   onOpenSource,
   canOpenSource,
@@ -103,13 +142,24 @@ function FullScreenSnapshot({
   graph: NoteGraph;
   snapshot: NoteGraphSnapshot;
   title: string;
+  details: OpenNodeDetails | null;
+  onOpenNode: (nodeId: string, by: OpenNodeDetails["by"]) => void;
+  onCloseDetails: (container: HTMLElement | null) => void;
   onClose: () => void;
   onOpenSource: () => void;
   canOpenSource: boolean;
 }) {
+  const contentRef = useRef<HTMLDivElement | null>(null);
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent
+        ref={contentRef}
+        // Escape closes a node's details first, then the full screen view.
+        onEscapeKeyDown={(event) => {
+          if (!details) return;
+          event.preventDefault();
+          onCloseDetails(contentRef.current);
+        }}
         aria-describedby={undefined}
         className="flex h-[calc(var(--app-viewport-height,100dvh)-2rem)] w-[calc(100%-2rem)] max-w-none flex-col gap-0 overflow-hidden p-0"
         showCloseButton={false}
@@ -134,7 +184,14 @@ function FullScreenSnapshot({
             label={`Explore ${title}`}
             fill
             autoFocus
-          />
+            onOpenNode={onOpenNode}
+          >
+            <ExploredNodeDetails
+              graph={graph}
+              details={details}
+              onClose={() => onCloseDetails(contentRef.current)}
+            />
+          </NoteGraphSnapshotExplorer>
         </ReactFlowProvider>
       </DialogContent>
     </Dialog>
@@ -170,19 +227,32 @@ function SnapshotSource({
   const { explored, explore, stop } = useGraphSnapshotExploring(exploreKey, available);
   const [fullScreen, setFullScreen] = useState(false);
   const showFullScreen = explored && fullScreen;
+  const [details, setDetails] = useState<OpenNodeDetails | null>(null);
 
   const startExploring = () => {
     setFullScreen(false);
+    setDetails(null);
     explore();
   };
   const finish = useCallback(
     (refocus: boolean) => {
       returnFocus.current = refocus;
       setFullScreen(false);
+      setDetails(null);
       stop();
     },
     [stop],
   );
+  const openNode = (nodeId: string, by: OpenNodeDetails["by"]) => setDetails({ nodeId, by });
+  const closeDetails = (container: HTMLElement | null) => {
+    const nodeId = details?.nodeId;
+    setDetails(null);
+    if (nodeId) focusExploredNode(container, nodeId);
+  };
+  const toggleFullScreen = (next: boolean) => {
+    setDetails(null);
+    setFullScreen(next);
+  };
   const onOpenSource = context?.onOpenSource;
   const openSourceGraph = useCallback(() => {
     finish(false);
@@ -235,7 +305,7 @@ function SnapshotSource({
             <ExploringControls
               snapshot={snapshot}
               fullScreen={false}
-              onToggleFullScreen={() => setFullScreen(true)}
+              onToggleFullScreen={() => toggleFullScreen(true)}
               onOpenSource={openSourceGraph}
               canOpenSource={Boolean(onOpenSource)}
               onDone={() => finish(true)}
@@ -272,8 +342,18 @@ function SnapshotSource({
             bounds={snapshot}
             label={`Explore ${title}`}
             autoFocus={!fullScreen}
-            onEscape={() => finish(true)}
-          />
+            // Escape closes a node's details first, then returns the snapshot to its picture.
+            onEscape={() => (details ? closeDetails(rootRef.current) : finish(true))}
+            onOpenNode={openNode}
+          >
+            {fullScreen ? null : (
+              <ExploredNodeDetails
+                graph={graph}
+                details={details}
+                onClose={() => closeDetails(rootRef.current)}
+              />
+            )}
+          </NoteGraphSnapshotExplorer>
         ) : null}
       </ExploringFrame>
       {available && graph && !explored ? (
@@ -315,7 +395,10 @@ function SnapshotSource({
           graph={graph}
           snapshot={snapshot}
           title={title}
-          onClose={() => setFullScreen(false)}
+          details={details}
+          onOpenNode={openNode}
+          onCloseDetails={closeDetails}
+          onClose={() => toggleFullScreen(false)}
           onOpenSource={openSourceGraph}
           canOpenSource={Boolean(onOpenSource)}
         />

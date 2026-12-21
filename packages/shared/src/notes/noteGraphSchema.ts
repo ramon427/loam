@@ -6,6 +6,7 @@ import {
 import { imageReferenceSchema } from "./imageReferences";
 import { isNoteGraphHexColor, noteGraphNodeColors } from "./noteGraphColors";
 import { noteGraphNodeSizeLimits } from "./noteGraphGeometry";
+import { noteGraphLinkSchema } from "./noteGraphLinks";
 
 /** The most nodes a graph holds; the editor stops adding nodes there. */
 export const MAX_NOTE_GRAPH_NODES = 200;
@@ -75,6 +76,7 @@ const noteGraphNodeSchema = z.object({
   size: noteGraphNodeSizeSchema.optional(),
   imageUrl: imageReferenceSchema.optional(),
   timestampSeconds: finiteNonnegativeNumberSchema.optional(),
+  link: noteGraphLinkSchema.optional(),
   colorHex: noteGraphNodeColorHexSchema.optional(),
   variant: noteGraphNodeVariantSchema.optional(),
   locked: z.boolean().optional(),

@@ -1,3 +1,5 @@
+import type { NoteGraphLink } from "./noteGraphLinks";
+
 /**
  * Tabs that hold what the note makes: a page of blocks, a graph (shapes,
  * connections and text anywhere on a canvas), a table, which a board shows
@@ -111,6 +113,11 @@ export type NoteGraphNode = {
   /** Stored image path or local media URL for an optional node image. */
   imageUrl?: string;
   timestampSeconds?: number;
+  /**
+   * The note or web page the node leads to. Stored notes may hold a kind a newer version
+   * added, so read it with `readNoteGraphLink`.
+   */
+  link?: NoteGraphLink;
   /** Locked nodes cannot be dragged, resized, edited, or deleted. */
   locked?: boolean;
   /** Frame-only: children are hidden and the frame renders as a chip. */

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { vi } from "vitest";
 
 import { NoteGraphPanel, type NoteGraphPanelProps } from "../NoteGraphPanel";
+import { NoteGraphLinkContext, type NoteGraphLinkNavigation } from "../noteGraphLinkNavigation";
 import type { NoteDocument } from "../../workspace/types";
 import type { NoteGraph } from "@loam/shared/notes/noteModel";
 
@@ -76,6 +77,8 @@ export function renderNoteGraph(
     panelProps?: Partial<NoteGraphPanelProps>;
     /** Rendered next to the graph, for shortcuts that compete with it. */
     outside?: ReactNode;
+    /** The notes a node may link to and how one opens, as the note view gives them. */
+    linkNavigation?: NoteGraphLinkNavigation;
   } = {},
 ) {
   const published: NoteGraph[] = [];
@@ -119,10 +122,10 @@ export function renderNoteGraph(
     );
   }
   const tree = (external: NoteGraph | null) => (
-    <>
+    <NoteGraphLinkContext value={options.linkNavigation ?? null}>
       {options.outside}
       <Owner external={external} />
-    </>
+    </NoteGraphLinkContext>
   );
   const view = render(tree(null));
   return {

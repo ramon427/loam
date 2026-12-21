@@ -28,6 +28,7 @@ import { resolveNoteGraphViewPreferences } from "./noteGraph";
 import { noteGraphDecorations, toFlowEdge, toFlowNodes } from "./noteGraphFlowElements";
 import { NoteGraphAlignmentGuides, NoteGraphEdgeLabelEditor } from "./NoteGraphFlowOverlays";
 import { NoteGraphImportDialog } from "./NoteGraphImportDialog";
+import { NoteGraphNodeDetails } from "./NoteGraphNodeDetails";
 import { NoteGraphInspector } from "./NoteGraphInspector";
 import { findCollapsedFrameHiddenNodeIds } from "./noteGraphFrames";
 import { countNoteGraphCycleEdges } from "./noteGraphLayout";
@@ -327,6 +328,11 @@ export function NoteGraphCanvas(props: NoteGraphPanelProps & { graph: NoteGraph 
     ? null
     : (graph.edges.find((edge) => edge.id === selection.edgeId) ?? null);
   const detailsTarget = visibleSelection.length === 1 || selectedEdge;
+  // A node that can't be changed here shows what it holds, and opens its link, on a click.
+  const readableNode =
+    !detailsOpen && visibleSelection.length === 1 && (readOnly || primaryNode?.locked)
+      ? primaryNode
+      : null;
   const nothingSelected = visibleSelection.length === 0 && !selectedEdge;
   useEffect(() => {
     if (nothingSelected) setDetailsOpen(false);
@@ -547,7 +553,7 @@ export function NoteGraphCanvas(props: NoteGraphPanelProps & { graph: NoteGraph 
                   onDelete={() => run(ops.deleteSelection)}
                 />
               ) : null}
-              {outlineOpen || (detailsOpen && detailsTarget) ? (
+              {outlineOpen || (detailsOpen && detailsTarget) || readableNode ? (
                 <div className="pointer-events-none absolute bottom-3 right-3 top-3 z-30 flex w-[min(20rem,calc(100%-1.5rem))] flex-col items-stretch gap-2 [&>*]:pointer-events-auto">
                   {outlineOpen ? (
                     <NoteGraphOutline
@@ -555,6 +561,17 @@ export function NoteGraphCanvas(props: NoteGraphPanelProps & { graph: NoteGraph 
                       selectedIds={selectedIds}
                       onPick={showNode}
                       onClose={() => setOutlineOpen(false)}
+                    />
+                  ) : null}
+                  {readableNode ? (
+                    <NoteGraphNodeDetails
+                      key={readableNode.id}
+                      className="shrink"
+                      node={readableNode}
+                      onClose={() => {
+                        selectNode(null);
+                        focusPane();
+                      }}
                     />
                   ) : null}
                   {detailsOpen && primaryNode && visibleSelection.length === 1 ? (

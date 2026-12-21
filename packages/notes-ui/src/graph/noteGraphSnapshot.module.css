@@ -90,6 +90,7 @@
   cursor: pointer;
 }
 .node {
+  position: relative;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
@@ -116,6 +117,28 @@
   font-size: 10px;
   line-height: 14px;
 }
+/* A node's details over an explored snapshot, at its right edge; the canvas stays usable. */
+.details {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  display: flex;
+  width: min(18rem, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+}
+
+/* The picture's mark for a linked node, as the explored canvas shows one. */
+.linkMark {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font:
+    10px/12px system-ui,
+    sans-serif;
+  color: var(--app-muted);
+}
+
 .timestamp {
   margin-top: 6px;
   font:

@@ -11,7 +11,7 @@ import {
   type OnResizeEnd,
 } from "@xyflow/react";
 import { Input } from "../ui/Input";
-import { LinkIcon, LockIcon, ImageIcon } from "lucide-react";
+import { ArrowUpRightIcon, FileTextIcon, LinkIcon, LockIcon, ImageIcon } from "lucide-react";
 import { memo, type CSSProperties } from "react";
 
 import {
@@ -19,6 +19,7 @@ import {
   noteGraphNodeSizeLimits,
 } from "@loam/shared/notes/noteGraphGeometry";
 import { resolveNoteGraphNodeHex } from "@loam/shared/notes/noteGraphColors";
+import { readNoteGraphLink } from "@loam/shared/notes/noteGraphLinks";
 import type { GraphFlowNode } from "./noteGraphFlowElements";
 import { cn } from "../ui/cn";
 import { RemoteAwareImage } from "../media/RemoteAwareImage";
@@ -425,6 +426,31 @@ function HeadingConnectionCount({ node, onOpen }: { node: NoteGraphNode; onOpen?
   );
 }
 
+/**
+ * A small mark that the node leads somewhere, a note or a web page; its details open it. The
+ * mark names only the kind, so drawing a graph never looks through the whole library.
+ */
+function NodeLinkMarker({ node }: { node: NoteGraphNode }) {
+  const link = readNoteGraphLink(node.link);
+  if (!link) return null;
+  const label = link.kind === "note" ? "Links to a note" : "Links to a web page";
+  return (
+    <span
+      aria-label={label}
+      className="pointer-events-none absolute bottom-1 right-1 z-10 inline-flex size-4 items-center justify-center rounded-sm bg-(--app-page)/80 text-(--app-muted)"
+      data-node-link={link.kind}
+      role="img"
+      title={label}
+    >
+      {link.kind === "note" ? (
+        <FileTextIcon aria-hidden="true" className="size-3" />
+      ) : (
+        <ArrowUpRightIcon aria-hidden="true" className="size-3" />
+      )}
+    </span>
+  );
+}
+
 function NoteGraphNodeChrome({
   node,
   readOnly,
@@ -446,6 +472,7 @@ function NoteGraphNodeChrome({
         </span>
       ) : null}
       <HeadingConnectionCount node={node} onOpen={onOpenHeadingConnections} />
+      <NodeLinkMarker node={node} />
       {(["target", "source"] as const).flatMap((type) =>
         noteGraphHandlePositions.map((position) => (
           <Handle

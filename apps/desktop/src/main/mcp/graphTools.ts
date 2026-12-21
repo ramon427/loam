@@ -25,7 +25,7 @@ export const graphTools = ({
 }: ToolContext): ToolDefinition[] => [
   define(
     "loam_graphs_set",
-    "Replace one diagram, including shapes, frames, connections, labels, images, heading links, video timestamps, locked/collapsed state and view settings.",
+    "Replace one diagram, including shapes, frames, connections, labels, images, heading links, node links to notes or web pages, video timestamps, locked/collapsed state and view settings.",
     { ...noteId, tabId: idSchema, graph: noteGraphSchema, baseUpdatedAt },
     (input) => patchTab(input.noteId, input.tabId, input.baseUpdatedAt, "graph", input.graph),
     withNotes,

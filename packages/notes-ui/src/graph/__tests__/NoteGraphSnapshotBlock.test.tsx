@@ -9,6 +9,7 @@ import {
   NoteGraphSnapshotContent,
   graphSnapshotBlockSpec,
 } from "../NoteGraphSnapshotBlock";
+import { NoteGraphLinkContext } from "../noteGraphLinkNavigation";
 import { installFakeBridge } from "../../testing/fakeBridge";
 import { installReactFlowLayoutShims } from "./renderNoteGraph";
 import type { NoteDocument } from "../../workspace/types";
@@ -164,6 +165,63 @@ describe("live read-only snapshot blocks", () => {
     fireEvent.click(screen.getAllByRole("img", { name: "Live snapshot of Ideas" })[0]!);
     expect(screen.getByRole("region", { name: "Explore Ideas" })).toBeTruthy();
     fireEvent.pointerDown(screen.getByRole("button", { name: "Elsewhere" }));
+    expect(screen.queryByRole("region", { name: "Explore Ideas" })).toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it("shows an explored node's details and link, and Escape closes them before exploring", () => {
+    installReactFlowLayoutShims();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 800, 400),
+    );
+    const openNote = vi.fn();
+    const graph = source.graphsByTab!.graph!;
+    const linked: NoteDocument = {
+      ...source,
+      graphsByTab: {
+        graph: {
+          ...graph,
+          nodes: graph.nodes.map((node) => ({
+            ...node,
+            link: { kind: "note" as const, noteId: "plan" },
+          })),
+        },
+      },
+    };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <NoteGraphLinkContext
+          value={{
+            currentNoteId: "source",
+            listLinkableNotes: () => [{ id: "plan", title: "Plan" }],
+            openNote,
+          }}
+        >
+          <NoteGraphSnapshotContext value={{ note: linked }}>
+            <NoteGraphSnapshotContent props={snapshot} blockId="linked" />
+          </NoteGraphSnapshotContext>
+        </NoteGraphLinkContext>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Explore Ideas" }));
+    const explorer = screen.getByRole("region", { name: "Explore Ideas" });
+    const card = explorer.querySelector<HTMLElement>('.react-flow__node[data-id="idea"]')!;
+    expect(within(card).getByRole("img", { name: "Links to a note" })).toBeTruthy();
+
+    // Enter on a node opens its details with the link focused, as a click does.
+    fireEvent.keyDown(card, { key: "Enter" });
+    const details = screen.getByRole("region", { name: "Details of Original idea" });
+    expect(within(details).getByText("Details")).toBeTruthy();
+    const open = within(details).getByRole("button", { name: "Open note Plan" });
+    expect(document.activeElement).toBe(open);
+    fireEvent.click(open);
+    expect(openNote).toHaveBeenCalledWith("plan");
+
+    fireEvent.keyDown(open, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "Details of Original idea" })).toBeNull();
+    expect(screen.getByRole("region", { name: "Explore Ideas" })).toBeTruthy();
+    expect(document.activeElement).toBe(card);
+    fireEvent.keyDown(card, { key: "Escape" });
     expect(screen.queryByRole("region", { name: "Explore Ideas" })).toBeNull();
     vi.restoreAllMocks();
   });
