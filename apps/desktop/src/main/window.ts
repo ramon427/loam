@@ -108,12 +108,15 @@ export const createMainWindow = ({
   let glassShown = false;
 
   /**
-   * Shows a new window, except in an automated run: the end-to-end tests launch the app dozens
+   * An automated run on macOS keeps its window hidden: the end-to-end tests launch the app dozens
    * of times, and a window appearing each time took over the screen of whoever ran them. The
-   * tests drive the page over the DevTools protocol, which needs no window on screen.
+   * tests drive the page over the DevTools protocol, which needs no window on screen. Linux CI
+   * runs under a virtual display with no one's screen to take over, and there a never-shown
+   * window made sidebar search, side chat, sync and other tests stall, so it shows the window.
    */
+  const hiddenWindow = automatedRun && process.platform === "darwin";
   const reveal = (created: BrowserWindow) => {
-    if (!automatedRun) created.show();
+    if (!hiddenWindow) created.show();
   };
 
   const current = () => (window && !window.isDestroyed() ? window : null);
@@ -140,7 +143,7 @@ export const createMainWindow = ({
         webviewTag: false,
         spellcheck: true,
         // A hidden window's page would otherwise pause its timers and frames; see reveal.
-        backgroundThrottling: !automatedRun,
+        backgroundThrottling: !hiddenWindow,
       },
     });
     window = created;
@@ -210,7 +213,7 @@ export const createMainWindow = ({
       const shown = current();
       if (!shown) return open();
       if (shown.isMinimized()) shown.restore();
-      if (!automatedRun) shown.focus();
+      if (!hiddenWindow) shown.focus();
     },
 
     /** Requests come only from the window's own top frame, showing the app. */
