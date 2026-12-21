@@ -169,6 +169,12 @@ export type NoteGraph = {
   snap?: boolean;
   scrollMode?: "zoom" | "pan";
   theme?: NoteGraphTheme;
+  /**
+   * Nothing on the canvas can be moved, connected, edited or deleted while this is set; panning,
+   * zooming and reading nodes still work. It keeps a finished diagram from shifting when a
+   * scroll or a stray drag lands on a card.
+   */
+  locked?: boolean;
 };
 
 /** A live, read-only window onto a fixed area of a graph, stored in a text block. */

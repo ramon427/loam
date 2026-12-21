@@ -481,10 +481,13 @@ function NoteGraphNodeChrome({
  * lost all its arrows (a 70-node flowchart opened at 30% showed none).
  */
 function NoteGraphNodeHandles({ readOnly }: { readOnly: boolean }) {
+  // On a read-only or locked graph they stay for the arrows but are never shown, since a
+  // visible dot suggests a connection could still be drawn.
+  const className = cn(noteGraphHandleClassName, readOnly && "!opacity-0 !pointer-events-none");
   return (["target", "source"] as const).flatMap((type) =>
     noteGraphHandlePositions.map((position) => (
       <Handle
-        className={noteGraphHandleClassName}
+        className={className}
         id={`${position}-${type}`}
         isConnectable={!readOnly}
         key={`${position}-${type}`}

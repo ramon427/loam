@@ -69,7 +69,7 @@ const keyboardHints =
  * React Flow and to the toolbar, panels and overlays around it.
  */
 export function NoteGraphCanvas(props: NoteGraphPanelProps & { graph: NoteGraph }) {
-  const { tabId, note, readOnly, headingOptions } = props;
+  const { tabId, note, headingOptions } = props;
   const paneRef = useRef<HTMLDivElement | null>(null);
   const optionsTriggerRef = useRef<HTMLButtonElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -88,6 +88,9 @@ export function NoteGraphCanvas(props: NoteGraphPanelProps & { graph: NoteGraph 
     historyBridgeRef: props.historyBridgeRef,
   });
   const { graph, getGraph, history } = graphDocument;
+  // A locked graph is read-only for everything that edits it; only the lock itself can change.
+  const locked = graph.locked === true;
+  const readOnly = props.readOnly || locked;
   const { selection, getSelection, select } = useNoteGraphSelection(props);
   const { run, getState, announce, statusMessage, newNodeIds } = useNoteGraphEdits({
     readOnly,
@@ -100,7 +103,8 @@ export function NoteGraphCanvas(props: NoteGraphPanelProps & { graph: NoteGraph 
     graph,
     getGraph,
     pane: paneRef,
-    readOnly,
+    // Where a locked graph was scrolled to is still kept; only edits are blocked.
+    readOnly: props.readOnly,
     persistViewport: graphDocument.persistViewport,
     revealNodeRequest: props.revealNodeRequest,
   });
@@ -288,8 +292,9 @@ export function NoteGraphCanvas(props: NoteGraphPanelProps & { graph: NoteGraph 
         measured: flow.measured,
         transient: flow.transient,
         decorations,
+        readOnly,
       }),
-    [decorations, flow.measured, flow.transient, graph.nodes, hiddenIds, selectedIds],
+    [decorations, flow.measured, flow.transient, graph.nodes, hiddenIds, readOnly, selectedIds],
   );
   const flowEdges = useMemo(() => {
     const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
@@ -356,6 +361,13 @@ export function NoteGraphCanvas(props: NoteGraphPanelProps & { graph: NoteGraph 
       : null;
   const preferences = resolveNoteGraphViewPreferences(graph);
   const hintsId = `note-graph-keyboard-hints-${tabId}`;
+
+  const toggleLock = () => {
+    graphDocument.updateViewPreferences({ locked: !locked });
+    announce(locked ? "Diagram unlocked" : "Diagram locked");
+  };
+  // A graph that is read-only for another reason has no lock to offer.
+  const lockControl = props.readOnly ? null : { locked, onToggle: toggleLock };
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -621,6 +633,7 @@ export function NoteGraphCanvas(props: NoteGraphPanelProps & { graph: NoteGraph 
             />
 
             <NoteGraphZoomControls
+              lock={lockControl}
               zoomPct={viewport.zoomPct}
               canZoomToSelection={visibleSelection.length > 0}
               onZoomIn={viewport.zoomIn}

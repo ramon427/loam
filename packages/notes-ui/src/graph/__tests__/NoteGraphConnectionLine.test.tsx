@@ -30,6 +30,7 @@ describe("connection drop preview", () => {
       selectedIds: new Set(),
       measured: new Map(),
       transient: new Map(),
+      readOnly: false,
       decorations: new Map(),
     });
     const props = {

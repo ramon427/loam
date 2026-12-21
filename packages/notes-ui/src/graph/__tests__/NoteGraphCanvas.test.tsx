@@ -197,6 +197,49 @@ describe("note graph canvas", () => {
     await waitFor(() => expect(savedGraph().nodes[0]?.position).toEqual({ x: 0, y: 0 }));
   });
 
+  it("locks the diagram so nothing moves until it is unlocked", async () => {
+    const { container, savedGraph } = renderNoteGraph(graph, { selectedNodeId: "a" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Lock diagram" }));
+    await waitFor(() => expect(savedGraph().locked).toBe(true));
+    const unlock = screen.getByRole("button", { name: "Unlock diagram" });
+    expect(unlock.getAttribute("aria-pressed")).toBe("true");
+    expect(announcement()).toBe("Diagram locked");
+    expect(flowNodeElement(container, "a").classList.contains("draggable")).toBe(false);
+
+    pressCanvasKey("ArrowRight");
+    pressCanvasKey("Delete");
+    expect(savedGraph().nodes.map((item) => [item.id, item.position.x])).toEqual([
+      ["a", 0],
+      ["b", 400],
+      ["c", 0],
+    ]);
+
+    fireEvent.click(unlock);
+    await waitFor(() => expect(savedGraph().locked).toBe(false));
+    pressCanvasKey("ArrowRight");
+    await waitFor(() => expect(savedGraph().nodes[0]?.position.x).toBe(1));
+  });
+
+  it("does not undo earlier edits while the diagram is locked", async () => {
+    const { savedGraph } = renderNoteGraph(graph, { selectedNodeId: "a" });
+    pressCanvasKey("ArrowRight");
+    await waitFor(() => expect(savedGraph().nodes[0]?.position.x).toBe(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Lock diagram" }));
+    pressCanvasKey("z", { ctrlKey: true });
+    expect(savedGraph().nodes[0]?.position.x).toBe(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Unlock diagram" }));
+    pressCanvasKey("z", { ctrlKey: true });
+    await waitFor(() => expect(savedGraph().nodes[0]?.position.x).toBe(0));
+  });
+
+  it("offers no lock on a diagram that is read-only anyway", () => {
+    renderNoteGraph(graph, { readOnly: true });
+    expect(screen.queryByRole("button", { name: /lock diagram/i })).toBeNull();
+  });
+
   it("resizes the selected node from the keyboard in grid steps", async () => {
     const { savedGraph } = renderNoteGraph(graph, { selectedNodeId: "a" });
 

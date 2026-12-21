@@ -74,3 +74,44 @@ test("drag shapes, edit the selection, and find nodes with the compact toolbar",
   await expect(graph.getByRole("toolbar", { name: "Note graph zoom controls" })).toBeVisible();
   await expect(graph.getByRole("status")).toHaveText("");
 });
+
+test("a locked graph keeps its cards in place until it is unlocked", async ({ loam }) => {
+  const window = loam.window;
+  await loam.setWindowSize(1600, 900);
+  await createNote(window, { title: "Locked flow", body: "A diagram that should stay put." });
+  const main = window.getByRole("main");
+  await main.getByRole("button", { name: "Add tab" }).click();
+  await window.getByRole("menuitem", { name: "Graph tab" }).click();
+  const graph = main.getByRole("region", { name: "Note graph canvas" });
+  const card = graph.locator(".react-flow__node").first();
+  const viewport = graph.locator(".react-flow__viewport");
+  /** Where the card sits in the diagram, apart from any panning of the view. */
+  const cardPlace = () => card.evaluate((element) => (element as HTMLElement).style.transform);
+  const dragCardBy = async (dx: number) => {
+    const box = await card.boundingBox();
+    if (!box) throw new Error("The graph card has no bounding box to drag.");
+    await window.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await window.mouse.down();
+    await window.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2, { steps: 8 });
+    await window.mouse.up();
+  };
+  await expect(card).toBeVisible();
+  const startPlace = await cardPlace();
+  const startView = await viewport.getAttribute("style");
+
+  await graph.getByRole("button", { name: "Lock diagram" }).click();
+  const unlock = graph.getByRole("button", { name: "Unlock diagram" });
+  await expect(unlock).toHaveAttribute("aria-pressed", "true");
+  await expect(graph.getByTestId("note-graph-toolbar-shell")).toHaveAttribute(
+    "data-visible",
+    "false",
+  );
+  // A drag on a locked card pans the view instead of moving the card.
+  await dragCardBy(200);
+  await expect(viewport).not.toHaveAttribute("style", startView ?? "");
+  expect(await cardPlace()).toBe(startPlace);
+
+  await unlock.click();
+  await dragCardBy(200);
+  await expect.poll(cardPlace).not.toBe(startPlace);
+});

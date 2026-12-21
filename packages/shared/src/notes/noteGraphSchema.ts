@@ -121,6 +121,7 @@ export const noteGraphSchema = z
     snap: z.boolean().optional(),
     scrollMode: z.enum(["zoom", "pan"]).optional(),
     theme: z.enum(["default", "blueprint", "warm"]).optional(),
+    locked: z.boolean().optional(),
   })
   .superRefine((graph, ctx) => {
     const nodeIds = new Set<string>();

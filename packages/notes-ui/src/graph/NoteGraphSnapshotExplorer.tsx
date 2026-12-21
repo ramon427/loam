@@ -186,7 +186,8 @@ export function NoteGraphSnapshotExplorer({
         measured: new Map(),
         transient: new Map(),
         decorations: new Map(),
-      }).map((node) => ({ ...node, draggable: false })),
+        readOnly: true,
+      }),
     [graph.nodes, hiddenIds],
   );
   const edges = useMemo(() => {
