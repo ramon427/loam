@@ -453,11 +453,9 @@ function NodeLinkMarker({ node }: { node: NoteGraphNode }) {
 
 function NoteGraphNodeChrome({
   node,
-  readOnly,
   onOpenHeadingConnections,
 }: {
   node: NoteGraphNode;
-  readOnly: boolean;
   onOpenHeadingConnections?: () => void;
 }) {
   return (
@@ -473,19 +471,27 @@ function NoteGraphNodeChrome({
       ) : null}
       <HeadingConnectionCount node={node} onOpen={onOpenHeadingConnections} />
       <NodeLinkMarker node={node} />
-      {(["target", "source"] as const).flatMap((type) =>
-        noteGraphHandlePositions.map((position) => (
-          <Handle
-            className={noteGraphHandleClassName}
-            id={`${position}-${type}`}
-            isConnectable={!readOnly}
-            key={`${position}-${type}`}
-            position={position}
-            type={type}
-          />
-        )),
-      )}
     </>
+  );
+}
+
+/**
+ * The connection points. They render at every zoom, unlike the rest of the chrome: React Flow
+ * draws an arrow only between measured handles, so a node first shown zoomed out without them
+ * lost all its arrows (a 70-node flowchart opened at 30% showed none).
+ */
+function NoteGraphNodeHandles({ readOnly }: { readOnly: boolean }) {
+  return (["target", "source"] as const).flatMap((type) =>
+    noteGraphHandlePositions.map((position) => (
+      <Handle
+        className={noteGraphHandleClassName}
+        id={`${position}-${type}`}
+        isConnectable={!readOnly}
+        key={`${position}-${type}`}
+        position={position}
+        type={type}
+      />
+    )),
   );
 }
 
@@ -611,7 +617,6 @@ function NoteGraphNodeCard({ data: { node }, selected }: NodeProps<GraphFlowNode
       {detailsVisible ? (
         <NoteGraphNodeChrome
           node={node}
-          readOnly={readOnly}
           onOpenHeadingConnections={
             actions?.openHeadingConnections
               ? () => actions.openHeadingConnections?.(node.id)
@@ -619,6 +624,7 @@ function NoteGraphNodeCard({ data: { node }, selected }: NodeProps<GraphFlowNode
           }
         />
       ) : null}
+      <NoteGraphNodeHandles readOnly={readOnly} />
       {body}
     </div>
   );

@@ -105,6 +105,12 @@ describe("note graph canvas", () => {
     await waitFor(() => expect(savedGraph().nodes).toHaveLength(3));
   });
 
+  it("draws connectors for nodes first shown zoomed out", async () => {
+    const { container } = renderNoteGraph({ ...graph, viewport: { x: 0, y: 0, zoom: 0.3 } });
+
+    await waitFor(() => expect(renderedConnectorIds(container)).toEqual(["a-b"]));
+  });
+
   it("edits a connector label on double-click instead of creating a node", async () => {
     const { container, savedGraph } = renderNoteGraph(graph);
     await waitFor(() => expect(renderedConnectorIds(container)).toEqual(["a-b"]));
