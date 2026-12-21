@@ -115,3 +115,26 @@ test("a locked graph keeps its cards in place until it is unlocked", async ({ lo
   await dragCardBy(200);
   await expect.poll(cardPlace).not.toBe(startPlace);
 });
+
+test("a graph with its video column open keeps the column beside it", async ({ loam }) => {
+  const window = loam.window;
+  await loam.setWindowSize(1600, 900);
+  await createNote(window, { title: "Talk notes", body: "Notes on the talk." });
+  const main = window.getByRole("main");
+  await main.getByRole("button", { name: "Add tab" }).click();
+  await window.getByRole("menuitem", { name: "Graph tab" }).click();
+  const graph = main.getByRole("region", { name: "Note graph canvas" });
+  await expect(graph.locator(".react-flow__node")).toHaveCount(1);
+
+  // The link form opens the same column a video plays in, without loading YouTube.
+  await main.getByRole("button", { name: "Add video" }).click();
+  const column = main.getByRole("complementary", { name: "Video" });
+  await expect(column.getByRole("textbox", { name: "YouTube link" })).toBeVisible();
+
+  const graphBox = await graph.boundingBox();
+  const columnBox = await column.boundingBox();
+  if (!graphBox || !columnBox) throw new Error("The graph or its video column has no box");
+  // Once the column stacked under the graph and left it a sliver of height.
+  expect(columnBox.x).toBeGreaterThanOrEqual(graphBox.x + graphBox.width - 1);
+  expect(graphBox.height).toBeGreaterThan(columnBox.height * 0.8);
+});

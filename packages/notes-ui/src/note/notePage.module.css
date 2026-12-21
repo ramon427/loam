@@ -268,6 +268,25 @@
   min-height: 0;
 }
 
+/*
+ * A graph or board with its video open keeps the video beside it. This rule
+ * must come after .fullPaper and outweigh it: .fullPaper's column direction
+ * once won, stacked the video and its timestamps under the graph, and left
+ * the graph a 30px sliver. The paper has the window's height, and the video
+ * column scrolls inside it (videoPane.module.css).
+ */
+.fullPaper.paperWithSide {
+  flex-direction: row;
+}
+
+/* Stacked in a narrow window, the video takes at most 40% so the graph keeps the rest. */
+@container note-view (width < 44rem) {
+  .fullPaper.paperWithSide {
+    flex-direction: column;
+    --video-pane-stacked-max-height: 40%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .canvas,
   .paper,
