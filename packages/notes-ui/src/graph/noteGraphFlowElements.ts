@@ -81,6 +81,7 @@ export function toFlowNodes({
   measured,
   transient,
   decorations,
+  readOnly,
 }: {
   nodes: readonly NoteGraphNode[];
   hiddenIds: ReadonlySet<string>;
@@ -89,6 +90,11 @@ export function toFlowNodes({
   measured: ReadonlyMap<string, Size>;
   transient: ReadonlyMap<string, NoteGraphTransientNode>;
   decorations: ReadonlyMap<string, readonly NoteGraphNodeDecoration[]>;
+  /**
+   * A node's own `draggable` wins over React Flow's `nodesDraggable`, so a read-only or locked
+   * graph has to say so on every node or its unlocked nodes can still be dragged.
+   */
+  readOnly: boolean;
 }): GraphFlowNode[] {
   return nodes.map((node) => {
     const live = transient.get(node.id);
@@ -100,7 +106,7 @@ export function toFlowNodes({
       type: "noteGraph",
       position: live?.position ?? node.position,
       data: { node },
-      draggable: !node.locked,
+      draggable: !readOnly && !node.locked,
       hidden,
       selected: selectedIds.has(node.id) && !hidden,
       width: size.width,

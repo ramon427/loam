@@ -11,6 +11,8 @@ type UseTypedTabHistoryOptions<T> = {
   bridgeRef?: MutableRefObject<TabHistoryCommands | null>;
   limit?: number;
   isLocalEcho?: (localValue: T, incomingValue: T) => boolean;
+  /** While this returns true, undo and redo do nothing, so a locked tab cannot change. */
+  isLocked?: () => boolean;
 };
 
 export const areTypedTabValuesEqual = <T>(left: T, right: T) =>
@@ -28,6 +30,7 @@ type TypedTabHistoryGroupState = {
 };
 
 const areEqual = areTypedTabValuesEqual;
+const isNeverLocked = () => false;
 
 export function useTypedTabHistory<T>({
   identity,
@@ -36,6 +39,7 @@ export function useTypedTabHistory<T>({
   bridgeRef,
   limit = 100,
   isLocalEcho = areEqual,
+  isLocked = isNeverLocked,
 }: UseTypedTabHistoryOptions<T>) {
   const identityRef = useRef(identity);
   const currentRef = useRef(value);
@@ -100,6 +104,7 @@ export function useTypedTabHistory<T>({
   );
 
   const undo = useCallback(() => {
+    if (isLocked()) return false;
     const previous = pastRef.current.at(-1);
     if (!previous) return false;
     groupRef.current = null;
@@ -108,9 +113,10 @@ export function useTypedTabHistory<T>({
     currentRef.current = previous;
     publish(previous);
     return true;
-  }, [limit, publish]);
+  }, [isLocked, limit, publish]);
 
   const redo = useCallback(() => {
+    if (isLocked()) return false;
     const next = futureRef.current[0];
     if (!next) return false;
     groupRef.current = null;
@@ -119,10 +125,10 @@ export function useTypedTabHistory<T>({
     currentRef.current = next;
     publish(next);
     return true;
-  }, [limit, publish]);
+  }, [isLocked, limit, publish]);
 
-  const canUndo = useCallback(() => pastRef.current.length > 0, []);
-  const canRedo = useCallback(() => futureRef.current.length > 0, []);
+  const canUndo = useCallback(() => !isLocked() && pastRef.current.length > 0, [isLocked]);
+  const canRedo = useCallback(() => !isLocked() && futureRef.current.length > 0, [isLocked]);
 
   useEffect(() => {
     if (!bridgeRef) return;

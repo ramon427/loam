@@ -22,7 +22,8 @@ export type NoteGraphNodeActions = {
   /** Removes a text object its writer left without text. */
   removeEmptyText: (nodeId: string) => void;
   frameMemberCount: (frameId: string) => number;
-  openHeadingConnections: (nodeId: string) => void;
+  /** Absent where headings can't be shown, such as an explored snapshot in a page. */
+  openHeadingConnections?: (nodeId: string) => void;
   requestImageUpload: (nodeId: string) => void;
   seekVideoTimestamp?: (seconds: number) => void;
   focusGraphPane: () => void;

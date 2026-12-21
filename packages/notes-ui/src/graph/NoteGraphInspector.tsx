@@ -7,6 +7,7 @@ import { Label } from "../ui/Label";
 import { Textarea } from "../ui/Textarea";
 import { cn } from "../ui/cn";
 
+import { NoteGraphLinkField } from "./NoteGraphLinkField";
 import { NoteGraphNodeImageThumbnail } from "./NoteGraphNodeImageThumbnail";
 import { noteGraphEdgeRelations } from "./noteGraphConnectors";
 import type { NoteGraphEdge, NoteGraphNode } from "@loam/shared/notes/noteModel";
@@ -153,6 +154,12 @@ function NoteGraphNodeInspector(props: NoteGraphNodeInspectorProps) {
           />
         </div>
       )}
+      <NoteGraphLinkField
+        key={node.id}
+        node={node}
+        disabled={readOnly || Boolean(node.locked)}
+        onChange={(patch) => onChange(patch)}
+      />
       {node.shape === "frame" ? (
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-(--app-muted)">{props.frameMemberCount} nodes inside</p>

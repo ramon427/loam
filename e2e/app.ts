@@ -207,6 +207,24 @@ export class LoamApp {
     });
   }
 
+  /** Records the addresses the app opens in the browser, instead of opening them. */
+  async recordBrowserLinks() {
+    await this.running!.app.evaluate(({ shell }) => {
+      const opened: string[] = [];
+      (globalThis as unknown as { loamBrowserLinks: string[] }).loamBrowserLinks = opened;
+      shell.openExternal = async (url: string) => {
+        opened.push(url);
+      };
+    });
+  }
+
+  /** The addresses recorded since `recordBrowserLinks`. */
+  async browserLinks() {
+    return this.running!.app.evaluate(
+      () => (globalThis as unknown as { loamBrowserLinks: string[] }).loamBrowserLinks,
+    );
+  }
+
   /** Moves the main process's clock forward, for rules that wait on time. */
   async advanceClock(ms: number) {
     await this.running!.app.evaluate((_, offset) => {

@@ -53,6 +53,7 @@ import { NoteTitleField } from "./NoteTitleField";
 import { NoteToolbar } from "./NoteToolbar";
 import { notePathOf } from "./notePath";
 import { activeTabOf } from "./noteTabs";
+import { NoteGraphLinkContext } from "../graph/noteGraphLinkNavigation";
 import { NoteViewTabs } from "./NoteViewTabs";
 import { StoredTable } from "./StoredTable";
 import { TAB_KINDS } from "./tabKinds";
@@ -141,6 +142,10 @@ export function NoteView({
       folderName: entry.folderId ? (folderNames.get(entry.folderId) ?? null) : null,
     }));
   }, [folders, notes]);
+  const graphLinkNavigation = useMemo(
+    () => ({ currentNoteId: note.id, listLinkableNotes, openNote }),
+    [listLinkableNotes, note.id, openNote],
+  );
 
   const selectTab = useCallback(
     (tabId: string) => {
@@ -521,7 +526,7 @@ export function NoteView({
               <Suspense
                 fallback={<NoteEditorSwitchLoading label={TAB_KINDS[activeKind].loadingLabel} />}
               >
-                {body}
+                <NoteGraphLinkContext value={graphLinkNavigation}>{body}</NoteGraphLinkContext>
               </Suspense>
             </EditorShell>
           </NoteDocumentFrame>

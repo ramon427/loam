@@ -32,4 +32,15 @@ describe("noteGraphSchema", () => {
     expect(accepts({ color: "teal" })).toBe(false);
     expect(accepts({ colorHex: "blue" })).toBe(false);
   });
+
+  it("accepts a link to a note or to an http or https page, and nothing else", () => {
+    expect(accepts({ link: { kind: "note", noteId: "note-1" } })).toBe(true);
+    expect(accepts({ link: { kind: "web", url: "https://example.com/a?b=1" } })).toBe(true);
+    expect(accepts({ link: { kind: "web", url: "http://localhost:3000" } })).toBe(true);
+    expect(accepts({ link: { kind: "web", url: "file:///etc/passwd" } })).toBe(false);
+    expect(accepts({ link: { kind: "web", url: "javascript:alert(1)" } })).toBe(false);
+    expect(accepts({ link: { kind: "web", url: "https://user:secret@example.com" } })).toBe(false);
+    expect(accepts({ link: { kind: "file", path: "/Users/me/plan.pdf" } })).toBe(false);
+    expect(accepts({ link: { kind: "note", noteId: "" } })).toBe(false);
+  });
 });

@@ -21,6 +21,7 @@ const graphContent = (graph: NoteGraph) => ({
   snap: null,
   scrollMode: null,
   theme: null,
+  locked: null,
 });
 
 const isSameContent = (left: NoteGraph, right: NoteGraph) =>
@@ -67,12 +68,16 @@ export function useNoteGraphDocument({
     [publish, store],
   );
 
+  // Undoing an earlier move on a locked graph would move its nodes after all.
+  const isLocked = useCallback(() => store.get().locked === true, [store]);
+
   const history = useTypedTabHistory({
     identity,
     value: incomingGraph,
     onCommit: publishFromHistory,
     bridgeRef: historyBridgeRef,
     isLocalEcho: isSameContent,
+    isLocked,
   });
 
   useLayoutEffect(() => {
@@ -101,7 +106,7 @@ export function useNoteGraphDocument({
     [history, store],
   );
 
-  /** Grid, snap, scroll and theme changes are saved but not undoable. */
+  /** Grid, snap, scroll, theme and lock changes are saved but not undoable. */
   const updateViewPreferences = useCallback(
     (patch: Partial<NoteGraphViewPreferences>) => publish({ ...store.get(), ...patch }),
     [publish, store],

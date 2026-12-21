@@ -11,7 +11,7 @@ import {
   type OnResizeEnd,
 } from "@xyflow/react";
 import { Input } from "../ui/Input";
-import { LinkIcon, LockIcon, ImageIcon } from "lucide-react";
+import { ArrowUpRightIcon, FileTextIcon, LinkIcon, LockIcon, ImageIcon } from "lucide-react";
 import { memo, type CSSProperties } from "react";
 
 import {
@@ -19,6 +19,7 @@ import {
   noteGraphNodeSizeLimits,
 } from "@loam/shared/notes/noteGraphGeometry";
 import { resolveNoteGraphNodeHex } from "@loam/shared/notes/noteGraphColors";
+import { readNoteGraphLink } from "@loam/shared/notes/noteGraphLinks";
 import type { GraphFlowNode } from "./noteGraphFlowElements";
 import { cn } from "../ui/cn";
 import { RemoteAwareImage } from "../media/RemoteAwareImage";
@@ -386,16 +387,77 @@ function NoteGraphNodeResizeHandles({
   );
 }
 
+/** How many headings a node connects to: a button that manages them, or a badge where it can't. */
+function HeadingConnectionCount({ node, onOpen }: { node: NoteGraphNode; onOpen?: () => void }) {
+  const count = node.headingBlockIds?.length ?? 0;
+  if (count === 0) return null;
+  const connections = `${count} heading ${count === 1 ? "connection" : "connections"}`;
+  const content = (
+    <>
+      <LinkIcon aria-hidden="true" className="size-3" />
+      {count}
+    </>
+  );
+
+  if (!onOpen) {
+    return (
+      <span
+        aria-label={connections}
+        className="absolute right-1 top-1 z-10 inline-flex min-h-6 min-w-6 items-center justify-center gap-0.5 rounded border border-current/20 bg-white/80 px-1 text-[9px] font-semibold dark:bg-slate-950/80"
+        role="img"
+      >
+        {content}
+      </span>
+    );
+  }
+  return (
+    <button
+      aria-label={`Manage ${connections} for ${node.title || "Untitled node"}`}
+      className="nodrag nowheel absolute right-1 top-1 z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded border border-current/20 bg-white/80 px-1 text-[9px] font-semibold shadow-sm hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30 dark:bg-slate-950/80 dark:hover:bg-slate-950 md:min-h-6 md:min-w-6"
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen();
+      }}
+      onPointerDown={(event) => event.stopPropagation()}
+      type="button"
+    >
+      {content}
+    </button>
+  );
+}
+
+/**
+ * A small mark that the node leads somewhere, a note or a web page; its details open it. The
+ * mark names only the kind, so drawing a graph never looks through the whole library.
+ */
+function NodeLinkMarker({ node }: { node: NoteGraphNode }) {
+  const link = readNoteGraphLink(node.link);
+  if (!link) return null;
+  const label = link.kind === "note" ? "Links to a note" : "Links to a web page";
+  return (
+    <span
+      aria-label={label}
+      className="pointer-events-none absolute bottom-1 right-1 z-10 inline-flex size-4 items-center justify-center rounded-sm bg-(--app-page)/80 text-(--app-muted)"
+      data-node-link={link.kind}
+      role="img"
+      title={label}
+    >
+      {link.kind === "note" ? (
+        <FileTextIcon aria-hidden="true" className="size-3" />
+      ) : (
+        <ArrowUpRightIcon aria-hidden="true" className="size-3" />
+      )}
+    </span>
+  );
+}
+
 function NoteGraphNodeChrome({
   node,
-  readOnly,
   onOpenHeadingConnections,
 }: {
   node: NoteGraphNode;
-  readOnly: boolean;
-  onOpenHeadingConnections: () => void;
+  onOpenHeadingConnections?: () => void;
 }) {
-  const headingConnectionCount = node.headingBlockIds?.length ?? 0;
   return (
     <>
       {node.locked ? (
@@ -407,36 +469,32 @@ function NoteGraphNodeChrome({
           <LockIcon className="size-3" />
         </span>
       ) : null}
-      {headingConnectionCount > 0 ? (
-        <button
-          aria-label={`Manage ${headingConnectionCount} heading ${
-            headingConnectionCount === 1 ? "connection" : "connections"
-          } for ${node.title || "Untitled node"}`}
-          className="nodrag nowheel absolute right-1 top-1 z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded border border-current/20 bg-white/80 px-1 text-[9px] font-semibold shadow-sm hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current/30 dark:bg-slate-950/80 dark:hover:bg-slate-950 md:min-h-6 md:min-w-6"
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpenHeadingConnections();
-          }}
-          onPointerDown={(event) => event.stopPropagation()}
-          type="button"
-        >
-          <LinkIcon aria-hidden="true" className="size-3" />
-          {headingConnectionCount}
-        </button>
-      ) : null}
-      {(["target", "source"] as const).flatMap((type) =>
-        noteGraphHandlePositions.map((position) => (
-          <Handle
-            className={noteGraphHandleClassName}
-            id={`${position}-${type}`}
-            isConnectable={!readOnly}
-            key={`${position}-${type}`}
-            position={position}
-            type={type}
-          />
-        )),
-      )}
+      <HeadingConnectionCount node={node} onOpen={onOpenHeadingConnections} />
+      <NodeLinkMarker node={node} />
     </>
+  );
+}
+
+/**
+ * The connection points. They render at every zoom, unlike the rest of the chrome: React Flow
+ * draws an arrow only between measured handles, so a node first shown zoomed out without them
+ * lost all its arrows (a 70-node flowchart opened at 30% showed none).
+ */
+function NoteGraphNodeHandles({ readOnly }: { readOnly: boolean }) {
+  // On a read-only or locked graph they stay for the arrows but are never shown, since a
+  // visible dot suggests a connection could still be drawn.
+  const className = cn(noteGraphHandleClassName, readOnly && "!opacity-0 !pointer-events-none");
+  return (["target", "source"] as const).flatMap((type) =>
+    noteGraphHandlePositions.map((position) => (
+      <Handle
+        className={className}
+        id={`${position}-${type}`}
+        isConnectable={!readOnly}
+        key={`${position}-${type}`}
+        position={position}
+        type={type}
+      />
+    )),
   );
 }
 
@@ -562,10 +620,14 @@ function NoteGraphNodeCard({ data: { node }, selected }: NodeProps<GraphFlowNode
       {detailsVisible ? (
         <NoteGraphNodeChrome
           node={node}
-          readOnly={readOnly}
-          onOpenHeadingConnections={() => actions?.openHeadingConnections(node.id)}
+          onOpenHeadingConnections={
+            actions?.openHeadingConnections
+              ? () => actions.openHeadingConnections?.(node.id)
+              : undefined
+          }
         />
       ) : null}
+      <NoteGraphNodeHandles readOnly={readOnly} />
       {body}
     </div>
   );

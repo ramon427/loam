@@ -116,6 +116,59 @@ describe("buildNoteGraphMermaid", () => {
   });
 });
 
+describe("node links in exported diagrams", () => {
+  const linked: NoteGraph = {
+    enabled: true,
+    nodes: [
+      {
+        id: "w",
+        title: "Docs (v2)",
+        link: { kind: "web", url: "https://example.com/a(b)" },
+        position: { x: 0, y: 0 },
+      },
+      { id: "n", title: "Plan", link: { kind: "note", noteId: id(2) }, position: { x: 200, y: 0 } },
+      { id: "x", title: "Gone", link: { kind: "note", noteId: id(9) }, position: { x: 400, y: 0 } },
+    ],
+    edges: [{ id: "e", source: "w", target: "n" }],
+  };
+
+  it("write a web link as a Mermaid click the import reads back, and leave note links out", () => {
+    const mermaid = buildNoteGraphMermaid(linked);
+    expect(mermaid).toContain('click n0 href "https://example.com/a(b)" _blank');
+    expect(mermaid).not.toContain("click n1");
+
+    const parsed = parseNoteGraphMermaid(mermaid);
+    expect(parsed.nodes.map((node) => [node.title, node.link])).toEqual([
+      ["Docs (v2)", { kind: "web", url: "https://example.com/a(b)" }],
+      ["Plan", undefined],
+      ["Gone", undefined],
+    ]);
+  });
+
+  it("link a node's title in the .canvas file: a web page, or the linked note's file", () => {
+    const plan = buildMarkdownExport({
+      folders: [],
+      notes: [
+        note(1, {
+          title: "Map",
+          tabs: [{ id: "g1", title: "Flow", kind: "graph", position: 0 }],
+          graphsByTab: { g1: linked },
+        }),
+        note(2, { title: "Plan note" }),
+      ],
+    });
+
+    const canvas = JSON.parse(textOf(plan.files, "Map - Flow.canvas")) as {
+      nodes: Array<{ id: string; text?: string }>;
+    };
+    const textById = new Map(canvas.nodes.map((node) => [node.id, node.text]));
+    expect(textById.get("w")).toBe("[Docs (v2)](https://example.com/a%28b%29)");
+    expect(textById.get("n")).toBe("[[Plan note|Plan]]");
+    // A note outside the export keeps its title without a link to nowhere.
+    expect(textById.get("x")).toBe("Gone");
+  });
+});
+
 describe("buildNoteTableMarkdown", () => {
   it("orders columns and rows and formats each column type", () => {
     expect(

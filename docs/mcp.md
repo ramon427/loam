@@ -25,7 +25,7 @@ The tool catalog covers:
 - Folders and placement: create, rename, remove, reorder and move notes.
 - Content: all text blocks and formatting, headings, links, checklists, images,
   columns, text/diagram/table tabs, graph shapes and connections, frames, heading
-  connections, live graph snapshots, typed table columns and rows, study videos
+  connections, node links to a note or an `http`/`https` page, live graph snapshots, typed table columns and rows, study videos
   and timestamp links.
 - Transfer: Markdown/Obsidian, Evernote, Notion and HTML imports, complete vault
   exports, and Mermaid/JSON Canvas diagram imports and exports plus SVG/PNG.

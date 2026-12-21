@@ -1,5 +1,13 @@
 import type { ReactNode } from "react";
-import { XIcon, FocusIcon, MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
+import {
+  XIcon,
+  FocusIcon,
+  LockIcon,
+  LockOpenIcon,
+  MaximizeIcon,
+  MinusIcon,
+  PlusIcon,
+} from "lucide-react";
 
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
@@ -63,7 +71,33 @@ export function NoteGraphStatus({ message }: { message: string | null }) {
   );
 }
 
+/**
+ * Locks the whole diagram so a scroll or a stray drag cannot move its cards. It sits with the
+ * zoom controls because the toolbar folds away while the diagram is read-only.
+ */
+function NoteGraphLockButton({ locked, onToggle }: { locked: boolean; onToggle: () => void }) {
+  const label = locked ? "Unlock diagram" : "Lock diagram";
+  const hint = locked
+    ? "Unlock diagram to edit it"
+    : "Lock diagram: pan, zoom and read, but nothing moves";
+  const Icon = locked ? LockIcon : LockOpenIcon;
+  return (
+    <Button
+      aria-label={label}
+      aria-pressed={locked}
+      className={cn(locked && "text-(--app-accent)")}
+      onClick={onToggle}
+      size="icon-xs"
+      title={hint}
+      variant="ghost-muted"
+    >
+      <Icon className="size-4" />
+    </Button>
+  );
+}
+
 export function NoteGraphZoomControls({
+  lock,
   zoomPct,
   canZoomToSelection,
   onZoomIn,
@@ -72,6 +106,8 @@ export function NoteGraphZoomControls({
   onFitView,
   onZoomToSelection,
 }: {
+  /** The diagram lock, or null when the diagram cannot be edited anyway. */
+  lock: { locked: boolean; onToggle: () => void } | null;
   zoomPct: number;
   canZoomToSelection: boolean;
   onZoomIn: () => void;
@@ -134,6 +170,12 @@ export function NoteGraphZoomControls({
         >
           <FocusIcon className="size-4" />
         </Button>
+      ) : null}
+      {lock ? (
+        <>
+          <span aria-hidden="true" className="mx-1 h-4 w-px bg-(--app-border)/70" />
+          <NoteGraphLockButton locked={lock.locked} onToggle={lock.onToggle} />
+        </>
       ) : null}
     </div>
   );

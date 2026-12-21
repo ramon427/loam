@@ -1,3 +1,5 @@
+import type { NoteGraphLink } from "./noteGraphLinks";
+
 /**
  * Tabs that hold what the note makes: a page of blocks, a graph (shapes,
  * connections and text anywhere on a canvas), a table, which a board shows
@@ -111,6 +113,11 @@ export type NoteGraphNode = {
   /** Stored image path or local media URL for an optional node image. */
   imageUrl?: string;
   timestampSeconds?: number;
+  /**
+   * The note or web page the node leads to. Stored notes may hold a kind a newer version
+   * added, so read it with `readNoteGraphLink`.
+   */
+  link?: NoteGraphLink;
   /** Locked nodes cannot be dragged, resized, edited, or deleted. */
   locked?: boolean;
   /** Frame-only: children are hidden and the frame renders as a chip. */
@@ -162,6 +169,12 @@ export type NoteGraph = {
   snap?: boolean;
   scrollMode?: "zoom" | "pan";
   theme?: NoteGraphTheme;
+  /**
+   * Nothing on the canvas can be moved, connected, edited or deleted while this is set; panning,
+   * zooming and reading nodes still work. It keeps a finished diagram from shifting when a
+   * scroll or a stray drag lands on a card.
+   */
+  locked?: boolean;
 };
 
 /** A live, read-only window onto a fixed area of a graph, stored in a text block. */

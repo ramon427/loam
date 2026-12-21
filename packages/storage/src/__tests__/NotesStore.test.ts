@@ -107,6 +107,48 @@ describe("NotesStore notes", () => {
     await expect(store.deleteNote(A)).resolves.toMatchObject({ id: A });
   });
 
+  it("keeps graph node links as saved, beside nodes stored before nodes had links", async () => {
+    const adapter = createMemoryStorageAdapter();
+    const store = await createTestStore(adapter);
+    await createNote(store, A);
+    const node = (id: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      title: id,
+      position: { x: 0, y: 0 },
+      ...extra,
+    });
+    // The node shape every version before links wrote.
+    const stored = (await adapter.get("documents", A))?.value as Record<string, unknown>;
+    const oldGraph = { enabled: true, nodes: [node("old")], edges: [] };
+    await adapter.commit([
+      {
+        type: "put",
+        collection: "documents",
+        id: A,
+        value: { ...stored, graphsByTab: { "tab-1": oldGraph } },
+      },
+    ]);
+    await expect(store.getNote(A)).resolves.toMatchObject({
+      graphsByTab: { "tab-1": { nodes: [node("old")] } },
+    });
+
+    // A newer version's kind of link is kept too, so saving here doesn't drop it.
+    const nodes = [
+      node("old"),
+      node("note", { link: { kind: "note", noteId: B } }),
+      node("web", { link: { kind: "web", url: "https://example.com/plan" } }),
+      node("newer", { link: { kind: "calendar", eventId: "e1" } }),
+    ];
+    await store.saveNote(A, { graphsByTab: { "tab-1": { enabled: true, nodes, edges: [] } } });
+    await store.saveNote(A, { title: "Renamed" });
+
+    const reopened = await createTestStore(adapter);
+    await expect(reopened.getNote(A)).resolves.toMatchObject({
+      title: "Renamed",
+      graphsByTab: { "tab-1": { nodes } },
+    });
+  });
+
   it("reads a tab saved as a text tab as a page, and saves it as one", async () => {
     const adapter = createMemoryStorageAdapter();
     const store = await createTestStore(adapter);

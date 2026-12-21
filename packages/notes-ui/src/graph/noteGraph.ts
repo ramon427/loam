@@ -68,16 +68,18 @@ export type NoteGraphViewPreferences = {
   snap: boolean;
   scrollMode: NonNullable<NoteGraph["scrollMode"]>;
   theme: NonNullable<NoteGraph["theme"]>;
+  locked: boolean;
 };
 
 /** A graph's view preferences, with the defaults for the ones it does not store. */
 export const resolveNoteGraphViewPreferences = (
-  graph: Pick<NoteGraph, "grid" | "snap" | "scrollMode" | "theme">,
+  graph: Pick<NoteGraph, "grid" | "snap" | "scrollMode" | "theme" | "locked">,
 ): NoteGraphViewPreferences => ({
   grid: graph.grid ?? "dots",
   snap: graph.snap ?? true,
   scrollMode: graph.scrollMode ?? "zoom",
   theme: graph.theme ?? "default",
+  locked: graph.locked ?? false,
 });
 
 export const duplicateNoteGraphNode = (node: NoteGraphNode, id = createUuid()): NoteGraphNode => ({

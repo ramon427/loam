@@ -23,7 +23,9 @@ pasted or imported content, and files that appear in a sync folder.
 - The app is served from its own `loam-app://` protocol with a strict Content
   Security Policy, and it loads no remote code.
 - Links open in your browser only for `http`, `https` and `mailto`. The window
-  never navigates away from the app or opens other windows.
+  never navigates away from the app or opens other windows. A graph node's link
+  is a note or an `http`/`https` page, never a file on the computer, and the
+  main process checks its address again before opening it.
 - Images are served from `loam-media://` by random file name only. A note may
   also show an image from an `https` address; loading it tells that site your
   IP address and when the note was opened.

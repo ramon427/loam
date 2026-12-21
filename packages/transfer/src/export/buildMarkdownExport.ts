@@ -166,7 +166,10 @@ export function buildMarkdownExport({
       files.push({
         kind: "text",
         path: joinPath(directory, `${canvasName}.canvas`),
-        content: buildNoteGraphJsonCanvas({ nodes, edges: graph.edges }),
+        content: buildNoteGraphJsonCanvas(
+          { nodes, edges: graph.edges },
+          { noteLinkTarget: (noteId) => context.noteTarget(noteId)?.target ?? null },
+        ),
       });
       return [
         "```mermaid",

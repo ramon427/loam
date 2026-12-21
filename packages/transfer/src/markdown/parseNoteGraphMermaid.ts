@@ -5,6 +5,7 @@ import type {
 } from "@loam/shared/notes/noteModel";
 import { createUuid } from "@loam/shared/utils/uuid";
 import { estimateNoteGraphNodeSize } from "@loam/shared/notes/noteGraphGeometry";
+import { toNoteGraphWebLink, type NoteGraphLink } from "@loam/shared/notes/noteGraphLinks";
 
 /* ------------------------------------------------------------------------ */
 /* Mermaid flowchart import                                                  */
@@ -43,7 +44,13 @@ const MERMAID_EDGE_DIRECTIONS: Record<string, NoteGraphEdgeDirection> = {
   "<-->": "both",
 };
 
-/** Minimal flowchart import: A[Label] --> B[Label], A -->|text| B, A --- B. */
+/** `click A href "https://…"` or `click A "https://…"`: a node's web link. */
+const CLICK_PATTERN = /^click\s+([A-Za-z0-9_]+)\s+(?:href\s+)?"([^"]+)"/;
+
+/**
+ * Minimal flowchart import: A[Label] --> B[Label], A -->|text| B, A --- B, and a node's
+ * `click` web link. Other `click` forms call scripts, which a graph never runs.
+ */
 export const parseNoteGraphMermaid = (
   text: string,
 ): {
@@ -55,6 +62,7 @@ export const parseNoteGraphMermaid = (
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("%%"));
   const titleById = new Map<string, string>();
+  const linkById = new Map<string, NoteGraphLink>();
   const edgeSpecs: Array<{
     source: string;
     target: string;
@@ -64,6 +72,12 @@ export const parseNoteGraphMermaid = (
   const edgePattern = /^(.+?)\s*(<-->|-->|---|-\.->|-\.-|==>)\s*(?:\|([^|]*)\|\s*)?(.+)$/;
   lines.forEach((line, index) => {
     if (index === 0 && /^(graph|flowchart)\b/.test(line)) return;
+    if (line.startsWith("click ")) {
+      const click = CLICK_PATTERN.exec(line);
+      const link = click ? toNoteGraphWebLink(click[2]!) : null;
+      if (link) linkById.set(click![1]!, link);
+      return;
+    }
     const edgeMatch = line.match(edgePattern);
     if (edgeMatch) {
       const source = parseMermaidNodeToken(edgeMatch[1]!.trim());
@@ -95,11 +109,13 @@ export const parseNoteGraphMermaid = (
   const idMap = new Map<string, string>();
   const nodes: NoteGraphNode[] = Array.from(titleById.entries()).map(
     ([externalId, title], index) => {
+      const link = linkById.get(externalId);
       const node: NoteGraphNode = {
         id: createUuid(),
         title: title.slice(0, 120) || "Node",
         color: "blue",
         shape: "process",
+        ...(link ? { link } : {}),
         size: estimateNoteGraphNodeSize({ title, shape: "process" }),
         position: {
           x: 80 + (index % 4) * 300,

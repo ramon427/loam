@@ -4,6 +4,7 @@ import { useImageUrl } from "../media/useImageUrl";
 import { getNoteGraphNodeSize } from "@loam/shared/notes/noteGraphGeometry";
 import { resolveNoteGraphNodeHex } from "@loam/shared/notes/noteGraphColors";
 import { formatVideoTimestamp } from "@loam/shared/notes/noteVideo";
+import { readNoteGraphLink } from "@loam/shared/notes/noteGraphLinks";
 import { resolveNoteGraphViewPreferences } from "./noteGraph";
 import { noteGraphGridGap } from "./noteGraphGeometry";
 import {
@@ -40,6 +41,7 @@ const SnapshotNode = memo(function SnapshotNode({ node }: { node: NoteGraphNode 
     strokeDasharray: variant.dash,
   };
   const outline = resolveNoteGraphNodeOutline(node);
+  const linked = readNoteGraphLink(node.link) !== null;
   return (
     <g data-snapshot-node={node.id}>
       {outline?.kind === "diamond" ? <polygon points={outline.points} {...paint} /> : null}
@@ -91,6 +93,11 @@ const SnapshotNode = memo(function SnapshotNode({ node }: { node: NoteGraphNode 
               ) : null}
             </>
           )}
+          {linked ? (
+            <span className={styles.linkMark} aria-hidden="true">
+              ↗
+            </span>
+          ) : null}
         </div>
       </foreignObject>
     </g>

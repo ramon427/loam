@@ -10,6 +10,7 @@ Use updatedAt as baseUpdatedAt for saves. Maps (blocksByTab, graphsByTab, tables
 Page tabs use BlockNote JSON. Example paragraph: {"id":"unique-block-id","type":"paragraph","content":[{"type":"text","text":"Hello","styles":{}}],"children":[]}.
 Inline note link: {"type":"link","href":"/notes?noteId=<note-id>","content":[{"type":"text","text":"Linked note","styles":{}}]}.
 Live graph snapshot block: {"id":"unique-id","type":"graphSnapshot","props":{"noteId":"source-note-id","tabId":"graph-tab-id","x":0,"y":0,"width":400,"height":300}}. It reflects subsequent edits to that graph.
+Graph node link (one per node, optional): "link":{"kind":"note","noteId":"<note-id>"} or "link":{"kind":"web","url":"https://example.com"}. Web links are http or https only.
 Video timestamp link: href "#note-video?t=90". Preserve existing links when editing.
 Page, graph, table, board and embed tabs can be created, renamed, reordered and selected using notes_save; tabs_add/remove and blocks_set/graphs_set/tables_set/embeds_set preserve unrelated content.
 Projects group folders and notes at the top of the library. A note is in a folder (and so in the folder's project), at a project's top level, or at the library's top level.

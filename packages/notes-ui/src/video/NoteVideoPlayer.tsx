@@ -130,7 +130,8 @@ export function NoteVideoPlayer({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3" data-note-video-playback-seconds={seconds}>
-      <div className="overflow-hidden rounded-md bg-black">
+      {/* shrink-0: in a short column (a graph's stacked video) the list scrolls, not the player. */}
+      <div className="shrink-0 overflow-hidden rounded-md bg-black">
         <iframe
           ref={iframeRef}
           // A new video, or a new starting point for it, loads a fresh player.

@@ -1,10 +1,11 @@
 import { SuggestionMenu } from "@blocknote/core/extensions";
 import { closeHistory } from "@tiptap/pm/history";
-import { Selection, TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
 import type { Transform } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
 
 import { matchesShortcut, shortcuts } from "../keyboard/shortcuts";
+import { exploreGraphSnapshot } from "../graph/graphSnapshotExploring";
 import { columnKeyRule } from "./columnEditing";
 import { typeDividerShortcut } from "./editorBlockInsertion";
 import {
@@ -149,6 +150,19 @@ const closeUndoStepAroundKey = (view: EditorView) => {
 
 type KeyRule = (view: EditorView) => boolean;
 
+/**
+ * Enter on a selected graph snapshot explores it, as a click does: the keyboard's way into a
+ * snapshot, whose controls the page's Tab key can't reach (Tab indents blocks).
+ */
+const exploreSelectedGraphSnapshot: KeyRule = (view) => {
+  const { selection } = view.state;
+  if (!(selection instanceof NodeSelection) || selection.node.type.name !== "graphSnapshot") {
+    return false;
+  }
+  const blockId: unknown = selection.$from.parent.attrs.id;
+  return typeof blockId === "string" && exploreGraphSnapshot(blockId);
+};
+
 /** The rules for each structural key, tried in order before BlockNote's own handling. */
 const blockKeyRules: Partial<Record<string, readonly KeyRule[]>> = {
   Backspace: [
@@ -158,7 +172,12 @@ const blockKeyRules: Partial<Record<string, readonly KeyRule[]>> = {
     backspaceIntoBlockAbove,
   ],
   Delete: [columnKeyRule("Delete"), removeEmptyBlockOnDelete, deleteIntoBlockBelow],
-  Enter: [columnKeyRule("Enter"), enterAtBlockStart, enterAtToggleEnd],
+  Enter: [
+    exploreSelectedGraphSnapshot,
+    columnKeyRule("Enter"),
+    enterAtBlockStart,
+    enterAtToggleEnd,
+  ],
   Tab: [addTableRowOnTab, (view) => indentCodeLines(view, false)],
   "Shift-Tab": [(view) => indentCodeLines(view, true)],
 };
