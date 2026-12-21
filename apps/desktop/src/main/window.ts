@@ -94,7 +94,7 @@ export const createMainWindow = ({
   onClosed,
 }: {
   rendererUrl: string;
-  /** End-to-end tests can't answer native dialogs. */
+  /** End-to-end tests can't answer native dialogs, and run with the window hidden. */
   automatedRun: boolean;
   onClosed: () => void;
 }) => {
@@ -106,6 +106,15 @@ export const createMainWindow = ({
   let afterClose: (() => void) | null = null;
   /** Whether the window shows the desktop through it; see setWindowGlass. */
   let glassShown = false;
+
+  /**
+   * Shows a new window, except in an automated run: the end-to-end tests launch the app dozens
+   * of times, and a window appearing each time took over the screen of whoever ran them. The
+   * tests drive the page over the DevTools protocol, which needs no window on screen.
+   */
+  const reveal = (created: BrowserWindow) => {
+    if (!automatedRun) created.show();
+  };
 
   const current = () => (window && !window.isDestroyed() ? window : null);
   const isWindowContents = (contents: WebContents | null | undefined) =>
@@ -130,6 +139,8 @@ export const createMainWindow = ({
         webSecurity: true,
         webviewTag: false,
         spellcheck: true,
+        // A hidden window's page would otherwise pause its timers and frames; see reveal.
+        backgroundThrottling: !automatedRun,
       },
     });
     window = created;
@@ -160,7 +171,7 @@ export const createMainWindow = ({
       });
       if (template.length > 0) Menu.buildFromTemplate(template).popup({ window: created });
     });
-    created.once("ready-to-show", () => created.show());
+    created.once("ready-to-show", () => reveal(created));
     // The notes screen asks before leaving with unsaved edits; Electron would
     // otherwise refuse to close silently, so ask in a native dialog.
     created.webContents.on("will-prevent-unload", (event) => {
@@ -199,7 +210,7 @@ export const createMainWindow = ({
       const shown = current();
       if (!shown) return open();
       if (shown.isMinimized()) shown.restore();
-      shown.focus();
+      if (!automatedRun) shown.focus();
     },
 
     /** Requests come only from the window's own top frame, showing the app. */

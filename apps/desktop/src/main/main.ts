@@ -62,6 +62,8 @@ const rendererUrl = devServerUrl
 const dataDirectory = process.env.LOAM_DATA_DIR || join(app.getPath("userData"), "data");
 // End-to-end tests (e2e/) run the unpackaged app with LOAM_E2E=1.
 const automatedRun = !app.isPackaged && process.env.LOAM_E2E === "1";
+// Without a Dock icon, macOS never brings a test run's app forward over the user's work.
+if (automatedRun) app.dock?.hide();
 // A display-less Linux has no keychain; the tests' side chat keys may be stored in plain text.
 const plainTextKeys = automatedRun && process.platform === "linux";
 if (plainTextKeys) safeStorage.setUsePlainTextEncryption(true);
